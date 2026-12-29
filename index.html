@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chatbot</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef2ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .chatbot {
+      width: min(95%, 500px);
+      height: 650px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      background: #4f46e5;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      opacity: 0.85;
+      font-size: 14px;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: #f8fafc;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 15px;
+      margin-bottom: 12px;
+      border-radius: 15px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      margin-left: auto;
+      background: #4f46e5;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot {
+      margin-right: auto;
+      background: #e2e8f0;
+      color: #111827;
+      border-bottom-left-radius: 4px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      padding: 15px;
+      border-top: 1px solid #e5e7eb;
+      background: white;
+    }
+
+    #userInput {
+      flex: 1;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      font-size: 15px;
+    }
+
+    #sendButton {
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #sendButton:hover {
+      background: #3730a3;
+    }
+
+    #sendButton:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="chatbot">
+    <header class="header">
+      <h1>My AI Assistant</h1>
+      <p>Ask me anything</p>
+    </header>
+
+    <section id="messages" class="messages">
+      <div class="message bot">
+        Hello! How can I help you today?
+      </div>
+    </section>
+
+    <form id="chatForm" class="input-area">
+      <input
+        id="userInput"
+        type="text"
+        placeholder="Type your message..."
+        autocomplete="off"
+        required
+      />
+      <button id="sendButton" type="submit">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("userInput");
+    const messages = document.getElementById("messages");
+    const sendButton = document.getElementById("sendButton");
+
+    const conversation = [];
+
+    function addMessage(text, sender) {
+      const message = document.createElement("div");
+      message.className = `message ${sender}`;
+      message.textContent = text;
+      messages.appendChild(message);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const userMessage = input.value.trim();
+      if (!userMessage) return;
+
+      addMessage(userMessage, "user");
+      conversation.push({
+        role: "user",
+        content: userMessage
+      });
+
+      input.value = "";
+      input.disabled = true;
+      sendButton.disabled = true;
+      sendButton.textContent = "...";
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            messages: conversation
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("Server error");
+        }
+
+        const data = await response.json();
+        const botReply = data.reply || "I could not generate a response.";
+
+        addMessage(botReply, "bot");
+        conversation.push({
+          role: "assistant",
+          content: botReply
+        });
+      } catch (error) {
+        addMessage(
+          "Sorry, I cannot connect to the AI server right now.",
+          "bot"
+        );
+        console.error(error);
+      } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        sendButton.textContent = "Send";
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
